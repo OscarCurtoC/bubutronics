@@ -107,7 +107,9 @@ test('holidays: real dates on the right weekday, and every module is cached for 
   const { HOLIDAYS, nextHoliday } = await import('../js/holidays.js');
   for (const day of Object.keys(HOLIDAYS)) assert.equal(D.addDays(day, 0), day);
   assert.equal(D.weekday('2027-03-26'), 4); // Good Friday
-  assert.equal(nextHoliday('2026-12-25'), '2027-01-01');
+  assert.equal(nextHoliday('2026-12-25'), '2026-12-26');
+  assert.equal(D.weekday('2027-03-29'), 0); // Easter Monday
+  assert.equal(Object.keys(HOLIDAYS).filter((d) => d.startsWith('2027')).length, 12); // As in the official calendar
   assert.equal(nextHoliday('2027-12-25'), undefined);
   const { readdirSync, readFileSync } = await import('node:fs');
   const root = new URL('../', import.meta.url);

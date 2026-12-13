@@ -72,7 +72,7 @@ export function CalendarView({ route }) {
       <div>
       <div class="agenda" aria-live="polite">
         <${Group} class=${(days.has(selected) || HOLIDAYS[selected]) && 'cards'} title=${capital(longDate(selected))}>
-          ${HOLIDAYS[selected] && html`<div class="card tint-holiday"><${Row} lead=${html`<span class="card-emoji" aria-hidden="true">${HOLIDAYS[selected][0]}</span>`} title=${HOLIDAYS[selected][1]} sub="Festivo en toda España" /></div>`}
+          ${HOLIDAYS[selected] && html`<div class="card tint-holiday"><${Row} lead=${html`<span class="card-emoji" aria-hidden="true">${HOLIDAYS[selected][0]}</span>`} title=${HOLIDAYS[selected][1]} sub=${HOLIDAYS[selected][2] ? 'Festivo en Cataluña' : 'Festivo en toda España'} /></div>`}
           ${(days.get(selected) ?? []).map((x) => html`<${Entry} key=${x.kind === 'bill' ? x.id : x.event.id + x.start} entry=${x} now=${now} />`)}
           ${!days.has(selected) && !HOLIDAYS[selected] && html`<${Empty} title="Día libre"><button class="button small" onClick=${() => openSheet(EventSheet, { date: selected })}>Añadir tarjeta</button><//>`}
         <//>
