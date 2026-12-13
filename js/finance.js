@@ -149,3 +149,13 @@ export function agenda({ events, bills, moves }, from, to) {
   for (const list of days.values()) list.sort((x, y) => rank(x).localeCompare(rank(y)));
   return days;
 }
+
+/** What comes next, once per event: a weekly one shows only its next day. `skipDay` is the day already on screen. */
+export function upcoming(events, from, to, skipDay) {
+  const days = agenda({ events, bills: [], moves: [] }, from, to);
+  const shown = new Set((days.get(skipDay) ?? []).map((x) => x.event.id + x.start));
+  const seen = new Set();
+  return [...days.keys()].sort().flatMap((day) => days.get(day)
+    .filter((x) => !x.done && !shown.has(x.event.id + x.start) && !seen.has(x.event.id) && seen.add(x.event.id))
+    .map((x) => ({ ...x, day })));
+}

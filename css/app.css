@@ -1,4 +1,4 @@
-/* Two colour systems. People: blue, coral, and violet where both overlap (as in the logo).
+/* Two colour systems. People: blue, coral, and violet where both overlap (as in the logo). Yellow: public holidays.
    Things (aisles, spending): a hue in --h, always next to its emoji and its name. */
 :root {
   color-scheme: light dark;
@@ -18,6 +18,8 @@
   --both-soft: #ececf0;
   --a-ink: #083f94;
   --b-ink: #8f2114;
+  --holiday-soft: #fbe3a6;
+  --holiday-ink: #6b4700;
   --shared: #7a5cff;
   --shared-soft: #dfd7ff;
   --shared-ink: #4329a8;
@@ -53,6 +55,8 @@
     --both-soft: #323236;
     --a-ink: #a9cdff;
     --b-ink: #ffb9af;
+    --holiday-soft: #54400f;
+    --holiday-ink: #ffdf94;
     --shared: #9f8aff;
     --shared-soft: #392c75;
     --shared-ink: #d6ccff;
@@ -150,6 +154,9 @@ button.row:focus-visible, .row-open:focus-visible, .bar:focus-visible { outline-
 /* Emoji tile and coloured day cards */
 .tile { flex: none; display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: .7rem; background: oklch(var(--tile-l) var(--tile-c) var(--h)); font-size: 1.2rem; line-height: 1; }
 .cards .group-body { display: grid; gap: .5rem; background: none; border-radius: 0; }
+.next-holiday { margin-top: .75rem; padding: 0 .25rem; color: var(--ink-2); font-size: .95rem; }
+.next-holiday strong { color: var(--ink); font-weight: 620; }
+.nothing-ahead { padding: 1rem; color: var(--ink-2); }
 .card { border-radius: 1rem; overflow: hidden; }
 .card.row::before { display: none; }
 .card .row-title { font-weight: 620; }
@@ -209,6 +216,7 @@ button.row:focus-visible, .row-open:focus-visible, .bar:focus-visible { outline-
 .day-number { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; font-size: 1.08rem; }
 .outside .day-number { color: var(--ink-2); opacity: .75; }
 .is-today .day-number { font-weight: 750; box-shadow: inset 0 0 0 1.6px var(--ink); }
+.is-holiday .day-number { background: var(--holiday-soft); color: var(--holiday-ink); font-weight: 650; }
 .day[aria-pressed="true"] .day-number { background: var(--action); color: var(--on-action); font-weight: 650; opacity: 1; }
 .dots { display: flex; gap: .17rem; height: .42rem; }
 .dot { width: .42rem; height: .42rem; border-radius: 50%; background: var(--shared); }
@@ -231,6 +239,7 @@ button.row:focus-visible, .row-open:focus-visible, .bar:focus-visible { outline-
 .tint-both { --tint-ink: var(--shared-ink); background: var(--shared-soft); }
 .tint-a { --tint-ink: var(--a-ink); background: var(--a-soft); }
 .tint-b { --tint-ink: var(--b-ink); background: var(--b-soft); }
+.tint-holiday { --tint-ink: var(--holiday-ink); background: var(--holiday-soft); }
 [class*="tint-"] { color: var(--tint-ink); }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.1rem; }
 .bars { padding: .35rem 0; }
@@ -363,7 +372,7 @@ input[role="switch"]:checked::before { transform: translateX(1.2rem); background
   .list-tabs, .ideas { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding-inline: 0; }
 
   .calendar { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1.5rem; align-items: start; }
-  .calendar .group { margin-top: 0; }
+  .agenda .group { margin-top: 0; }
   .month { background: var(--surface); border-radius: 1rem; overflow: hidden; padding-top: .6rem; }
   .weeks { grid-auto-rows: minmax(6.6rem, calc((100dvh - 9.5rem) / 6)); }
   .day { display: flex; flex-direction: column; align-items: stretch; gap: .2rem; padding: .35rem; border-top: 1px solid var(--line); border-left: 1px solid var(--line); overflow: hidden; transition: background-color .15s; }
@@ -377,6 +386,7 @@ input[role="switch"]:checked::before { transform: translateX(1.2rem); background
   .chip { display: block; padding: .1rem .4rem; border-radius: .35rem; font-size: .78rem; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--shared-soft); color: var(--shared-ink); font-weight: 520; }
   .chip-a { background: var(--a-soft); color: var(--a-ink); }
   .chip-b { background: var(--b-soft); color: var(--b-ink); }
+  .chip-holiday { background: var(--holiday-soft); color: var(--holiday-ink); }
   .chip.is-done { text-decoration: line-through; opacity: .7; }
   .chip-more { padding-left: .4rem; color: var(--ink-2); font-size: .76rem; }
 

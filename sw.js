@@ -4,7 +4,7 @@
 const CACHE = 'bubutronics';
 const FILES = [
   './', 'config.js', 'manifest.webmanifest', 'css/app.css', 'vendor/preact-htm.js', 'vendor/supabase.js',
-  'js/main.js', 'js/ui.js', 'js/store.js', 'js/sync.js', 'js/router.js', 'js/dates.js', 'js/finance.js', 'js/groceries.js', 'js/emoji.js',
+  'js/main.js', 'js/ui.js', 'js/store.js', 'js/sync.js', 'js/router.js', 'js/dates.js', 'js/finance.js', 'js/groceries.js', 'js/emoji.js', 'js/holidays.js',
   'js/views/calendar.js', 'js/views/money.js', 'js/views/bills.js', 'js/views/shop.js', 'js/views/settings.js',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png',
 ];

@@ -1,15 +1,18 @@
 import { html, useMemo, useState } from '../../vendor/preact-htm.js';
 import * as store from '../store.js';
-import { addDays, capital, daysBetween, longDate, monthGrid, monthOf, monthShort, monthStart, parts, shiftMonth, shortDate, today } from '../dates.js';
-import { agenda } from '../finance.js';
+import { addDays, capital, daysBetween, longDate, monthGrid, monthOf, monthShort, monthStart, parts, shiftMonth, relativeDay, shortDate, today, weekdayShort } from '../dates.js';
+import { agenda, upcoming } from '../finance.js';
 import { Check, closeSheet, cx, DangerButton, DateInput, Empty, Field, FieldGroup, Group, Header, Icon, money, nameOf, notify, openSheet, Row, Segmented, Select, Sheet, Who, WhoField } from '../ui.js';
 import { billLook, EVENT_CHOICES, eventEmoji } from '../emoji.js';
+import { HOLIDAYS, nextHoliday } from '../holidays.js';
 import { session } from '../sync.js';
 import { replace } from '../router.js';
 import { PaySheet } from './bills.js';
 
 const WEEK = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 const CHIPS = 3;
+const AHEAD_DAYS = 60;
+const AHEAD_SHORT = 5;
 const whoOf = (x) => (x.kind === 'bill' ? (x.bill.account === 'common' ? 'both' : x.bill.account) : x.event.who);
 const emojiOf = (x) => (x.kind === 'bill' ? billLook(x.bill)[0] : eventEmoji(x.event));
 const titleOf = (x) => (x.kind === 'bill' ? x.bill.title : x.event.title);
@@ -49,13 +52,16 @@ export function CalendarView({ route }) {
         <div class="weeks" onKeyDown=${onKey}>
           ${weeks.flat().map((day) => {
             const list = days.get(day) ?? [];
+            const holiday = HOLIDAYS[day];
+            const room = holiday ? CHIPS - 1 : CHIPS;
             const whos = ['both', 'a', 'b'].filter((w) => list.some((x) => whoOf(x) === w));
-            const label = `${capital(longDate(day))}${list.length ? `, ${list.length === 1 ? '1 tarjeta' : `${list.length} tarjetas`}` : ''}`;
-            const visible = list.slice(0, list.length > CHIPS ? CHIPS - 1 : CHIPS);
-            return html`<button key=${day} data-day=${day} class=${cx('day', monthOf(day) !== month && 'outside', day === now && 'is-today')} aria-label=${label} aria-pressed=${day === selected ? 'true' : 'false'} aria-current=${day === now ? 'date' : null} tabindex=${day === selected ? 0 : -1} onClick=${() => show(day)}>
+            const label = `${capital(longDate(day))}${holiday ? `, festivo, ${holiday[1]}` : ''}${list.length ? `, ${list.length === 1 ? '1 tarjeta' : `${list.length} tarjetas`}` : ''}`;
+            const visible = list.slice(0, list.length > room ? room - 1 : room);
+            return html`<button key=${day} data-day=${day} class=${cx('day', monthOf(day) !== month && 'outside', day === now && 'is-today', holiday && 'is-holiday')} aria-label=${label} aria-pressed=${day === selected ? 'true' : 'false'} aria-current=${day === now ? 'date' : null} tabindex=${day === selected ? 0 : -1} onClick=${() => show(day)}>
               <span class="day-number num">${parts(day)[2]}</span>
               <span class="dots">${whos.map((w) => html`<i key=${w} class=${`dot dot-${w}`} />`)}</span>
               <span class="chips">
+                ${holiday && html`<span class="chip chip-holiday"><span aria-hidden="true">${holiday[0]} </span>${holiday[1]}</span>`}
                 ${visible.map((x) => html`<span class=${cx(`chip chip-${whoOf(x)}`, x.done && 'is-done')}><span aria-hidden="true">${emojiOf(x)} </span>${x.kind === 'event' && x.event.time && html`<span class="num">${x.event.time}</span> `}${titleOf(x)}</span>`)}
                 ${list.length > visible.length && html`<span class="chip-more">${list.length - visible.length} más</span>`}
               </span>
@@ -63,13 +69,39 @@ export function CalendarView({ route }) {
           })}
         </div>
       </div>
+      <div>
       <div class="agenda" aria-live="polite">
-        <${Group} class=${days.has(selected) && 'cards'} title=${capital(longDate(selected))}>
+        <${Group} class=${(days.has(selected) || HOLIDAYS[selected]) && 'cards'} title=${capital(longDate(selected))}>
+          ${HOLIDAYS[selected] && html`<div class="card tint-holiday"><${Row} lead=${html`<span class="card-emoji" aria-hidden="true">${HOLIDAYS[selected][0]}</span>`} title=${HOLIDAYS[selected][1]} sub="Festivo en toda España" /></div>`}
           ${(days.get(selected) ?? []).map((x) => html`<${Entry} key=${x.kind === 'bill' ? x.id : x.event.id + x.start} entry=${x} now=${now} />`)}
-          ${!days.has(selected) && html`<${Empty} title="Día libre"><button class="button small" onClick=${() => openSheet(EventSheet, { date: selected })}>Añadir tarjeta</button><//>`}
+          ${!days.has(selected) && !HOLIDAYS[selected] && html`<${Empty} title="Día libre"><button class="button small" onClick=${() => openSheet(EventSheet, { date: selected })}>Añadir tarjeta</button><//>`}
         <//>
       </div>
+      <${Upcoming} events=${events} now=${now} selected=${selected} />
+      </div>
     </div>`;
+}
+
+function Upcoming({ events, now, selected }) {
+  const [all, setAll] = useState(false);
+  const list = useMemo(() => upcoming(events, now, addDays(now, AHEAD_DAYS), selected), [events, now, selected]);
+  const more = list.length > AHEAD_SHORT;
+  const holiday = nextHoliday(now);
+  return html`<${Group} class=${cx('upcoming', list.length && 'cards')} title="Próximos eventos" action=${more && html`<button class="text-button" aria-expanded=${all ? 'true' : 'false'} onClick=${() => setAll(!all)}>${all ? 'Ver menos' : `Ver los ${list.length}`}</button>`}>
+    ${(all ? list : list.slice(0, AHEAD_SHORT)).map((x) => html`<${Entry} key=${x.event.id} entry=${x} now=${now} />`)}
+    ${!list.length && html`<p class="nothing-ahead">Nada más en los próximos ${AHEAD_DAYS} días.</p>`}
+  <//>
+  ${holiday && html`<p class="next-holiday"><span aria-hidden="true">${HOLIDAYS[holiday][0]} </span>Próximo festivo: <strong>${HOLIDAYS[holiday][1]}</strong>, ${dayLabel(holiday, now).toLowerCase()}</p>`}`;
+}
+
+const dayLabel = (day, now) => (daysBetween(now, day) < 2 ? relativeDay(day, now) : `${capital(weekdayShort(day))} ${shortDate(day)}`);
+
+/** "Mañana, 21:00" or "Vie 18 dic, 09:30 a 14:00", for cards seen away from their day. */
+function dayAndTime({ event, start, day }, now) {
+  const label = dayLabel(day, now);
+  const plain = event.type !== 'special' && !event.time && !(event.end > event.date);
+  const when = whenOf(event, start);
+  return plain ? label : `${label}, ${when.charAt(0).toLowerCase()}${when.slice(1)}`;
 }
 
 function whenOf(event, start) {
@@ -92,7 +124,7 @@ function Entry({ entry, now }) {
   return html`<div class=${cx(`card tint-${event.who} row item`, done && 'is-done')}>
     <button class="row-open" onClick=${() => openSheet(EventSheet, { event, start })}>
       <span class="card-emoji" aria-hidden="true">${eventEmoji(event)}</span>
-      <span class="row-main"><span class="row-title">${event.title}</span><span class="row-sub">${whenOf(event, start)}</span>${event.note && html`<span class="row-sub note-line">${event.note}</span>`}</span>
+      <span class="row-main"><span class="row-title">${event.title}</span><span class="row-sub">${entry.day ? dayAndTime(entry, now) : whenOf(event, start)}</span>${event.note && html`<span class="row-sub note-line">${event.note}</span>`}</span>
       <${Who} who=${event.who} />
     </button>
     ${event.type === 'reminder' && html`<${Check} checked=${done} label=${`${event.title}, hecho`} onChange=${toggle} />`}

@@ -91,3 +91,26 @@ test('event emoji: from the title, chosen, or by type', async () => {
   assert.equal(eventEmoji({ title: 'Cosas', type: 'reminder' }), '🔔');
   for (const s of G.SECTIONS) assert.ok(SECTION_LOOK[s], s);
 });
+test('upcoming: once per event, in order, without what is on screen or done', () => {
+  const events = [
+    { id: 'far', title: 'Viaje', date: '2026-12-20', end: '2026-12-22' },
+    { id: 'week', title: 'Yoga', date: '2026-12-06', repeat: 'week' },
+    { id: 'today', title: 'Cena', date: '2026-12-13', end: '2026-12-14' },
+    { id: 'done', title: 'Llamar', type: 'reminder', date: '2026-12-15', done: ['2026-12-15'] },
+    { id: 'late', title: 'Lejos', date: '2027-06-01' },
+    { id: 'soon', title: 'Cine', date: '2026-12-14', time: '20:00' },
+  ];
+  const list = F.upcoming(events, '2026-12-13', '2027-02-11', '2026-12-13');
+  assert.deepEqual(list.map((x) => [x.event.id, x.day]), [['soon', '2026-12-14'], ['far', '2026-12-20'], ['week', '2026-12-20']]);
+});
+test('holidays: real dates on the right weekday, and every module is cached for offline use', async () => {
+  const { HOLIDAYS, nextHoliday } = await import('../js/holidays.js');
+  for (const day of Object.keys(HOLIDAYS)) assert.equal(D.addDays(day, 0), day);
+  assert.equal(D.weekday('2027-03-26'), 4); // Good Friday
+  assert.equal(nextHoliday('2026-12-25'), '2027-01-01');
+  assert.equal(nextHoliday('2027-12-25'), undefined);
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const root = new URL('../', import.meta.url);
+  const sw = readFileSync(new URL('sw.js', root), 'utf8');
+  for (const dir of ['js/', 'js/views/']) for (const f of readdirSync(new URL(dir, root))) if (f.endsWith('.js')) assert.ok(sw.includes(`'${dir}${f}'`), f);
+});

@@ -80,6 +80,7 @@ export function occurrences({ date, repeat = 'none', until, except = [] }, from,
 const fmt = (options) => { const f = new Intl.DateTimeFormat('es-ES', { timeZone: 'UTC', ...options }); return (s) => f.format(new Date(toUtc(s))); };
 export const longDate = fmt({ weekday: 'long', day: 'numeric', month: 'long' });
 export const shortDate = fmt({ day: 'numeric', month: 'short' });
+export const weekdayShort = fmt({ weekday: 'short' });
 const monthYear = fmt({ month: 'long', year: 'numeric' });
 const monthOnly = fmt({ month: 'long' });
 export const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
