@@ -1,6 +1,6 @@
 // Local-first store. Every record lives on the device, so the app opens and works
 // without signal; sync.js sends the pending ones when there is a connection.
-import { useEffect, useReducer } from '../vendor/preact-htm.js';
+import { useLayoutEffect, useReducer } from '../vendor/preact-htm.js';
 
 const REC = 'b:rec:';
 const OUT = 'b:out:';
@@ -76,7 +76,7 @@ export const settings = () => get('settings');
 
 export function useStore() {
   const [, force] = useReducer((n) => n + 1, 0);
-  useEffect(() => { listeners.add(force); return () => listeners.delete(force); }, []);
+  useLayoutEffect(() => { listeners.add(force); return () => listeners.delete(force); }, []);
 }
 
 // ---------- Used by sync.js

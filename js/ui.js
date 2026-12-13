@@ -1,4 +1,4 @@
-import { html, useEffect, useReducer, useRef, useState } from '../vendor/preact-htm.js';
+import { html, useEffect, useLayoutEffect, useReducer, useRef, useState } from '../vendor/preact-htm.js';
 import { parseMoney } from './finance.js';
 import { settings } from './store.js';
 
@@ -94,7 +94,7 @@ export function notify(text, undo) {
 
 export function Overlays() {
   const [, force] = useReducer((n) => n + 1, 0);
-  useEffect(() => { hosts.add(force); return () => hosts.delete(force); }, []);
+  useLayoutEffect(() => { hosts.add(force); return () => hosts.delete(force); }, []);
   return html`
     ${sheet && html`<${sheet.component} key=${sheet.key} ...${sheet.props} />`}
     <div class="toast-area" aria-live="polite">${toast && html`<div class="toast" key=${toast.key}><span>${toast.text}</span>${toast.undo && html`<button type="button" onClick=${() => { toast.undo(); toast = null; refresh(); }}>Deshacer</button>`}</div>`}</div>`;

@@ -1,6 +1,6 @@
 // Account and synchronisation with Supabase. Last write wins, per record.
 import { SUPABASE_URL, SUPABASE_KEY } from '../config.js';
-import { useEffect, useReducer } from '../vendor/preact-htm.js';
+import { useLayoutEffect, useReducer } from '../vendor/preact-htm.js';
 import * as store from './store.js';
 
 const PERSON = 'b:person';
@@ -23,9 +23,10 @@ export const session = {
 
 const listeners = new Set();
 const update = (changes) => { Object.assign(session, changes); listeners.forEach((fn) => fn()); };
+// Layout effect: a plain one subscribes after painting and would miss a change that arrives before that.
 export function useSession() {
   const [, force] = useReducer((n) => n + 1, 0);
-  useEffect(() => { listeners.add(force); return () => listeners.delete(force); }, []);
+  useLayoutEffect(() => { listeners.add(force); return () => listeners.delete(force); }, []);
   return session;
 }
 export function setLocalPerson(person) { localStorage.setItem(PERSON, person); update({ person }); }
