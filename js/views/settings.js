@@ -29,7 +29,7 @@ export function SettingsView() {
         <${Row} title="Gastos pendientes" opens onClick=${() => openSheet(BillsSheet)} />
       <//>
       ${isConfigured && VAPID_PUBLIC_KEY && html`<${Notifications} />`}
-      ${isConfigured && html`<${Group} title="iPhone"><${Row} title="Poner el widget" sub="Lo próximo del calendario y la compra, sin abrir la app." opens onClick=${() => openSheet(WidgetSheet)} /><//>`}
+      ${isConfigured && html`<${Group} title="iPhone"><${Row} title="Poner el widget" sub="Vuestro plan de la semana y cómo estáis hoy, sin abrir la app." opens onClick=${() => openSheet(WidgetSheet)} /><//>`}
       <${Group} title="Vuestros datos">
         ${isConfigured ? html`<${Row} title=${state[0]} sub=${state[1]} onClick=${sync} />` : html`<${Row} title="Solo en este dispositivo" sub="Todavía no hay una cuenta conectada." />`}
         <${Row} title="Exportar una copia" sub="Se guarda sin cifrar. Déjala en un sitio seguro." onClick=${exportFile} />

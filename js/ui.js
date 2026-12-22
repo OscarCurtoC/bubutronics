@@ -20,6 +20,7 @@ const PATHS = {
   money: 'M4 8.5A2.5 2.5 0 0 1 6.5 6H17a2 2 0 0 1 2 2v1M4 8.5v8A2.5 2.5 0 0 0 6.5 19H18a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H6.5M16 14h.01',
   cart: 'M3 4h1.6a1 1 0 0 1 1 .8L7.4 14a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.1L20 7.5H6.2M9.5 19.5h.01M16.5 19.5h.01',
   gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM9 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',
+  heart: 'M12 20S4 15.2 4 9.4A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.4C20 15.2 12 20 12 20Z',
   plus: 'M12 5v14M5 12h14',
   left: 'M14.5 6l-6 6 6 6',
   right: 'M9.5 6l6 6-6 6',
@@ -105,7 +106,7 @@ export function Sheet({ title, submit = 'Guardar', onSubmit, children, cancel = 
   const ref = useRef();
   const dirty = useRef(false);
   const [error, setError] = useState('');
-  const close = () => { if (!dirty.current || confirm('¿Descartar los cambios?')) closeSheet(); };
+  const close = () => { if (!onSubmit || !dirty.current || confirm('¿Descartar los cambios?')) closeSheet(); };
   useEffect(() => {
     const node = ref.current;
     const before = document.activeElement;

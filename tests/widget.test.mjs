@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { bundle } from '../widget/build.mjs';
 import { addDays, today } from '../js/dates.js';
 import * as F from '../js/finance.js';
+import { drawId, SUGGESTIONS, suggestionId } from '../js/plans.js';
 import { run, texts } from './scriptable.mjs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -13,16 +14,28 @@ const ROWS = [
   { id: 'i1', kind: 'item', data: { name: 'Leche', done: false } },
   { id: 'i2', kind: 'item', data: { name: 'Pan', done: true } },
 ];
+const PLANS = SUGGESTIONS.week.slice(0, 12).map(([key, emoji, title]) => ({ id: suggestionId('b', 'week', key), kind: 'plan', data: { by: 'b', span: 'week', emoji, title } }));
+const MOOD = { id: 'mood-b', kind: 'mood', data: { emoji: '🥰', date: today() } };
 const newPhone = () => ({ keys: {}, disk: {} });
 /** Rotates the refresh token like the real one: each works once. */
 function makeServer(rows = ROWS) {
-  const s = { valid: 'r0', count: 0 };
-  s.answer = async (url, { body, headers }) => {
+  const s = { valid: 'r0', count: 0, rows: [...rows] };
+  s.answer = async (url, { method, body, headers }) => {
     if (url.includes('grant_type=password')) return JSON.parse(body).password === 'good' ? s.issue() : { status: 400, json: {} };
     if (url.includes('grant_type=refresh_token')) return JSON.parse(body).refresh_token === s.valid ? s.issue() : { status: 400, json: {} };
     if (url.includes('/logout')) { s.valid = null; return { status: 204 }; }
     if (!headers.Authorization) return { status: 401, json: {} };
-    return { status: 200, json: rows.slice(Number(new URL(url).searchParams.get('offset')), Number(new URL(url).searchParams.get('offset')) + 1000) };
+    if (url.includes('/members')) return { status: 200, json: [{ person: 'a' }] };
+    if (url.includes('id=eq.settings')) return { status: 200, json: [{ names: { a: 'Ana', b: 'Bea' } }] };
+    if (method === 'POST') {
+      assert.match(headers.Prefer, /ignore-duplicates/);
+      const fresh = JSON.parse(body).filter((x) => !s.rows.some((y) => y.id === x.id));
+      s.rows.push(...fresh);
+      return { status: 201, json: fresh };
+    }
+    const id = new URL(url).searchParams.get('id');
+    if (id) return { status: 200, json: s.rows.filter((x) => `eq.${x.id}` === id) };
+    return { status: 200, json: s.rows.slice(Number(new URL(url).searchParams.get('offset')), Number(new URL(url).searchParams.get('offset')) + 1000) };
   };
   s.issue = () => { s.valid = `r${++s.count}`; return { status: 200, json: { access_token: `a${s.count}`, refresh_token: s.valid, expires_in: 3600 } }; };
   return s;
@@ -46,8 +59,10 @@ test('sign in once, then every size draws', async () => {
     assert.ok(r.complete && r.set, family);
     const all = texts(r.set).join('|');
     if (family === 'accessoryCircular') assert.match(all, /^1\|/);
-    else { assert.match(all, /Cena/); assert.match(all, /Mañana,? 21:00/); }
-    for (const { url } of r.requests) if (url.includes('/rest/')) assert.match(url, /kind=in\.\(event,item\)/);
+    else if (family === 'large') assert.equal(all.match(/Cena/g).length, 1);
+    else if (family !== 'small' && family !== 'accessoryRectangular') assert.match(all, /Mañana 21:00 Cena/);
+    if (!['accessoryCircular', 'accessoryInline'].includes(family)) assert.match(all, /Bea aún prepara/);
+    for (const { url } of r.requests) if (url.includes('/records?')) assert.match(url, /kind=in\.\(event,item,plan,draw,mood\)|select=names:data->names&/);
   }
 });
 test('wrong password: explains it and saves nothing', async () => {
@@ -60,7 +75,7 @@ test('an expired session renews itself, also with two widgets at once', async ()
   const [phone, server] = [newPhone(), makeServer()];
   await enter(phone, server);
   expire(phone);
-  await Promise.all(['small', 'medium'].map(async (family) => assert.match(texts((await run({ phone, server: server.answer, family })).set).join('|'), /Cena/)));
+  await Promise.all(['small', 'medium'].map(async (family) => assert.match(texts((await run({ phone, server: server.answer, family })).set).join('|'), /Bea aún/)));
   assert.equal(server.count, 2);
 });
 test('no signal: last copy; never signed in: asks to', async () => {
@@ -68,7 +83,7 @@ test('no signal: last copy; never signed in: asks to', async () => {
   const offline = async () => { throw new Error('offline'); };
   assert.match(texts((await run({ phone, server: offline, family: 'small' })).set).join(), /para entrar/);
   await enter(phone, server);
-  assert.match(texts((await run({ phone, server: offline, family: 'small' })).set).join(), /Cena/);
+  assert.match(texts((await run({ phone, server: offline, family: 'medium' })).set).join(), /Cena/);
 });
 test('sign out forgets everything on the phone', async () => {
   const [phone, server] = [newPhone(), makeServer()];
@@ -79,7 +94,7 @@ test('sign out forgets everything on the phone', async () => {
 test('more than one page of records', async () => {
   const [phone, server] = [newPhone(), makeServer([...Array(1500)].map((_, i) => ({ id: `i${i}`, kind: 'item', data: { done: false } })))];
   await enter(phone, server);
-  assert.match(texts((await run({ phone, server: server.answer, family: 'small' })).set).join(), /1500 por comprar/);
+  assert.match(texts((await run({ phone, server: server.answer, family: 'medium' })).set).join(), /🛒 1500/);
 });
 test('what is over today gives way to what comes next', () => {
   const at = (clock, e) => F.upcoming([{ id: 'x', title: 'X', date: '2026-12-13', ...e }], '2026-12-13', '2026-12-31', undefined, clock).map((x) => x.day);
@@ -89,4 +104,29 @@ test('what is over today gives way to what comes next', () => {
   assert.deepEqual(at('13:00', { time: '10:00', endTime: '14:00' }), ['2026-12-13']);
   assert.deepEqual(at('23:59', { time: '23:30' }), ['2026-12-13']);
   assert.deepEqual(at('23:59', {}), ['2026-12-13']);
+});
+
+test('the widget draws the card once, keeps it, and shows the moods', async () => {
+  const [phone, server] = [newPhone(), makeServer([...ROWS, ...PLANS, MOOD])];
+  await enter(phone, server);
+  const saved = server.rows.filter((r) => r.kind === 'draw');
+  assert.deepEqual(saved.map((r) => r.id), [drawId('week', 'a', today())]);
+  assert.equal(saved[0].data.id, undefined);
+  const see = async (family) => texts((await run({ phone, server: server.answer, family })).set).join('|');
+  for (const family of ['small', 'medium', 'large', 'accessoryRectangular']) { const all = await see(family); assert.ok(all.includes(saved[0].data.title), family); assert.ok(all.includes('🥰'), family); }
+  saved[0].data.done = true;
+  assert.match(await see('medium'), /Tu plan del mes\|.*Bea aún prepara/);
+  assert.equal(server.rows.filter((r) => r.kind === 'draw').length, 1);
+});
+test('if another device drew first, its card wins', async () => {
+  const [phone, server] = [newPhone(), makeServer([...ROWS, ...PLANS])];
+  const theirs = { id: drawId('week', 'a', today()), kind: 'draw', data: { to: 'a', span: 'week', period: today(), card: 'x', emoji: '🦄', title: 'La otra', done: false } };
+  const slow = async (url, request) => { if (request.method === 'POST' && url.includes('/records')) server.rows.push(theirs); return server.answer(url, request); };
+  await enter(phone, { answer: slow });
+  assert.ok(phone.disk['lib/bubutronics.json'].includes('La otra'));
+});
+test('the parameter "calendario" keeps the list of events', async () => {
+  const [phone, server] = [newPhone(), makeServer()];
+  await enter(phone, server);
+  assert.match(texts((await run({ phone, server: server.answer, family: 'medium', parameter: 'Calendario ' })).set).join('|'), /1 por comprar\|.*Cena/);
 });

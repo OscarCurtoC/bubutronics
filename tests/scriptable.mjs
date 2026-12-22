@@ -11,13 +11,13 @@ class Box {
   addStack() { return this.add('stack'); }
   addSpacer(length) { return this.add('spacer', length); }
   setPadding(...sides) { this.padding = sides; }
-  centerAlignContent() {} centerAlignText() {}
+  centerAlignContent() {} centerAlignText() {} layoutVertically() { this.vertical = true; }
   presentSmall() { this.shown = 'small'; } presentMedium() { this.shown = 'medium'; } presentLarge() { this.shown = 'large'; } presentAccessoryRectangular() { this.shown = 'lock'; }
 }
 export const texts = (box) => (box.kind === 'text' ? [box.text] : box.children.flatMap(texts));
 
 /** `phone` keeps the keychain and the files between runs. `server(url, request)` answers { status, json } or throws. */
-export async function run({ phone, server, family = null, answers = [] }) {
+export async function run({ phone, server, family = null, answers = [], parameter = null }) {
   const result = { requests: [], alerts: [], widget: null };
   const map = (store) => ({ has: (k) => k in store, get: (k) => { if (!(k in store)) throw new Error(`Missing ${k}`); return store[k]; }, set: (k, v) => { store[k] = v; }, del: (k) => { delete store[k]; } });
   const [keys, disk] = [map(phone.keys), map(phone.disk)];
@@ -38,6 +38,8 @@ export async function run({ phone, server, family = null, answers = [] }) {
       async presentAlert() { return this.answer?.fields ? 0 : this.answer ?? 0; }
       async presentSheet() { return this.answer ?? -1; }
     },
+    Size: class { constructor(width, height) { this.width = width; this.height = height; } },
+    args: { widgetParameter: parameter },
     Script: { setWidget: (w) => { result.set = w; }, complete: () => { result.complete = true; } },
     config: { runsInWidget: Boolean(family) && !family.startsWith('accessory'), runsInAccessoryWidget: Boolean(family?.startsWith('accessory')), widgetFamily: family },
   };

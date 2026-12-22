@@ -11,12 +11,12 @@ const link = (code) => code.replace(IMPORT, (_, names, path) => `const {${names}
 const unexport = (code) => code.replace(/^export /gm, '');
 
 export function bundle() {
-  const modules = ['config.js', 'js/dates.js', 'js/finance.js', 'js/groceries.js', 'js/emoji.js', 'js/event-text.js'].map((path) => {
+  const modules = ['config.js', 'js/dates.js', 'js/finance.js', 'js/groceries.js', 'js/emoji.js', 'js/event-text.js', 'js/plans.js'].map((path) => {
     const code = read(path);
     const names = [...code.matchAll(/^export (?:async )?(?:const|function) (\w+)/gm)].map((m) => m[1]);
     return `const ${nameOf(path)} = (() => {\n${unexport(link(code))}\nreturn { ${names.join(', ')} };\n})();\n`;
   });
-  return `// icon-color: purple; icon-glyph: calendar-alt;\n// Bubutronics. Made by widget/build.mjs: do not edit by hand.\n\n${modules.join('\n')}\n${unexport(link(read('widget/source.js')))}`;
+  return `// icon-color: purple; icon-glyph: heart;\n// Bubutronics. Made by widget/build.mjs: do not edit by hand.\n\n${modules.join('\n')}\n${unexport(link(read('widget/source.js')))}`;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) writeFileSync(new URL('widget/bubutronics.js', ROOT), bundle());

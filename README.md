@@ -1,6 +1,6 @@
 # Bubutronics
 
-App web privada para dos personas: calendario, finanzas y lista de la compra. Se instala en el móvil desde el navegador y funciona sin conexión.
+App web privada para dos personas: planes sorpresa, calendario, finanzas y lista de la compra. Se instala en el móvil desde el navegador y funciona sin conexión.
 
 Este repositorio solo contiene código. Los datos viven en Supabase y solo los pueden leer las dos cuentas autorizadas.
 
@@ -12,6 +12,7 @@ Este repositorio solo contiene código. Los datos viven en Supabase y solo los p
 | Carpeta | Qué hay |
 |---|---|
 | `js/finance.js`, `js/dates.js` | Reglas de dinero y de fechas, sin interfaz |
+| `js/plans.js` | Reglas del juego de tarjetas y estados de ánimo |
 | `js/store.js`, `js/sync.js` | Datos en el dispositivo y sincronización |
 | `js/views/` | Pantallas |
 | `widget/` | Widget del iPhone, para la app Scriptable |

@@ -1,15 +1,11 @@
 import { useEffect, useState } from '../vendor/preact-htm.js';
 
-const LAST = 'b:last-tab';
-export const TABS = ['calendario', 'finanzas', 'compra'];
+/** The first one is the home of the app. */
+const TABS = ['planes', 'calendario', 'finanzas', 'compra', 'ajustes'];
 
 function read() {
   const path = decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/').filter(Boolean);
-  const known = [...TABS, 'ajustes'].includes(path[0]);
-  const last = localStorage.getItem(LAST);
-  const tab = known ? path[0] : TABS.includes(last) ? last : TABS[0];
-  if (TABS.includes(tab)) localStorage.setItem(LAST, tab);
-  return { tab, rest: known ? path.slice(1) : [] };
+  return TABS.includes(path[0]) ? { tab: path[0], rest: path.slice(1) } : { tab: TABS[0], rest: [] };
 }
 export const link = (...path) => `#/${path.map(encodeURIComponent).join('/')}`;
 export const go = (...path) => { location.hash = link(...path); };

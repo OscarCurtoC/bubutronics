@@ -108,7 +108,8 @@ h1 small { display: block; margin-top: .1rem; color: var(--ink-2); font-size: .8
 .offline { margin-bottom: .75rem; padding: .65rem 1rem; border-radius: .75rem; background: var(--sunken); font-size: .85rem; }
 
 .nav a[aria-current] .icon { color: oklch(var(--bar-l) .18 var(--h)); }
-.nav-calendario { --h: 350; }
+.nav-planes { --h: 15; }
+.nav-calendario { --h: 330; }
 .nav-finanzas { --h: 290; }
 .nav-compra { --h: 145; }
 .nav-ajustes { --h: 250; }
@@ -231,6 +232,35 @@ button.row:focus-visible, .row-open:focus-visible, .bar:focus-visible { outline-
 .dot-a { background: var(--a); }
 .dot-b { background: var(--b); }
 .chips { display: none; }
+
+/* ---------- Plans */
+.moods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.mood { display: flex; align-items: center; gap: .6rem; min-height: 4rem; padding: .6rem .8rem; border-radius: 1rem; transition: transform .15s var(--ease); }
+button.mood:active { transform: scale(.98); }
+.mood-emoji { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--surface); font-size: 1.5rem; line-height: 1; }
+.mood-text { min-width: 0; display: grid; font-size: .84rem; line-height: 1.25; }
+.mood-text strong { font-size: .95rem; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-card { display: grid; justify-items: center; align-content: center; gap: .5rem; min-height: 21rem; margin-top: 1rem; padding: 1.5rem 1.25rem; border-radius: 1.6rem; text-align: center; animation: turn .5s var(--ease); }
+/* The next card of the pile, still face down. */
+.pile { position: relative; isolation: isolate; }
+.pile.has-next { margin-bottom: 1.4rem; }
+.pile.has-next::after { content: ""; position: absolute; z-index: -1; inset: auto 1.1rem -.7rem; height: 4rem; border-radius: 1.6rem; background: var(--shared); opacity: .55; }
+.plan-label { font-weight: 600; font-size: .95rem; }
+.plan-emoji { font-size: 5rem; line-height: 1.15; }
+.plan-card h2 { font-size: 1.65rem; line-height: 1.15; font-weight: 740; letter-spacing: -.02em; max-width: 16ch; overflow-wrap: anywhere; }
+.plan-card.is-empty h2 { font-size: 1.3rem; }
+.plan-card p { max-width: 32ch; text-wrap: balance; }
+.plan-card .button { margin-top: .75rem; }
+.under { margin-top: .5rem; }
+.note.under { text-align: center; }
+.mood-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.2rem, 1fr)); gap: .5rem; }
+.mood-grid button { display: grid; justify-items: center; align-content: start; gap: .25rem; padding: .6rem .25rem; border-radius: .9rem; background: var(--surface); text-align: center; font-size: 1.9rem; line-height: 1.15; }
+.mood-grid small { font-size: .74rem; line-height: 1.2; color: var(--ink-2); }
+.mood-grid button[aria-pressed="true"] { background: var(--shared-soft); box-shadow: inset 0 0 0 2px var(--shared); }
+.mood-grid button[aria-pressed="true"] small { color: var(--shared-ink); }
+.deck-status { margin-bottom: .75rem; }
+.tone-danger { color: var(--danger); }
+@keyframes turn { from { opacity: 0; transform: perspective(60rem) rotateY(80deg); } }
 
 /* ---------- Money */
 .balance { margin-top: 1rem; padding: 1.25rem; border-radius: 1.35rem; }
@@ -402,6 +432,9 @@ input[role="switch"]:checked::before { transform: translateX(1.2rem); background
   .chip.is-done { text-decoration: line-through; opacity: .7; }
   .chip-more { padding-left: .4rem; color: var(--ink-2); font-size: .76rem; }
 
+  .plans { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; align-items: start; }
+  .plans .group:first-child { margin-top: 0; }
+  .plan-card { min-height: 26rem; }
   .money { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; align-items: start; }
   .col > .group:first-child { margin-top: 1rem; }
   .figure { font-size: 3.6rem; }

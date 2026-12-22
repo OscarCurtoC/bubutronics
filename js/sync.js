@@ -19,6 +19,7 @@ export const session = {
   ready: !isConfigured || Boolean(localStorage.getItem(CURSOR)),
   online: navigator.onLine,
   error: '',
+  fresh: false, // True once this visit has heard from the server.
 };
 
 const listeners = new Set();
@@ -109,7 +110,7 @@ export async function signOut() {
   stopLive();
   await client?.auth.signOut({ scope: 'local' }).catch(() => {});
   store.clearDevice();
-  update({ status: 'out', ready: false, error: '' });
+  update({ status: 'out', ready: false, fresh: false, error: '' });
 }
 
 function startLive() {
@@ -129,7 +130,7 @@ export function sync() {
     try {
       do { again = false; await push(); await pull(); } while (again);
       startLive(); // No-op when already live; recovers it after starting offline.
-      update({ ready: true, error: '' });
+      update({ ready: true, fresh: true, error: '' });
     } catch {
       update({ error: 'Hay cambios sin sincronizar. Se reintentará solo.' });
       retry = setTimeout(sync, RETRY_MS);

@@ -1,9 +1,10 @@
 // iPhone widget, to run inside the Scriptable app. Edit this file, then `npm run widget`.
-// It only reads events and the shopping list: money never leaves the database.
+// Money never leaves the database. The only thing it writes is the card of the week, when it is the first to draw it.
 import { SUPABASE_KEY, SUPABASE_URL } from '../config.js';
 import { addDays, capital, longDate, pad, today } from '../js/dates.js';
-import { upcoming } from '../js/finance.js';
 import { eventEmoji } from '../js/emoji.js';
+import { other, upcoming } from '../js/finance.js';
+import { front, moodOf, nextDraw } from '../js/plans.js';
 import { dayAndTime, dayLabel } from '../js/event-text.js';
 
 const APP = 'https://oscarcurtoc.github.io/bubutronics/#/';
@@ -17,10 +18,10 @@ const PAGE = 1000;
 
 const readSession = () => (Keychain.contains(SESSION) ? JSON.parse(Keychain.get(SESSION)) : null);
 
-async function call(path, { token, body } = {}) {
+async function call(path, { token, body, prefer } = {}) {
   const request = new Request(SUPABASE_URL + path);
   request.timeoutInterval = 15;
-  request.headers = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) };
+  request.headers = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }), ...(prefer && { Prefer: prefer }) };
   if (body) { request.method = 'POST'; request.body = JSON.stringify(body); }
   const text = await request.loadString();
   const status = request.response.statusCode;
@@ -56,26 +57,52 @@ const readCopy = () => { try { return JSON.parse(files.readString(copyPath)); } 
 
 async function download() {
   const token = await accessToken();
+  const records = '/rest/v1/records';
+  const [[member], [settings]] = await Promise.all([
+    call('/rest/v1/members?select=person', { token }),
+    call(`${records}?select=names:data->names&id=eq.settings&deleted=is.false`, { token }),
+  ]);
   const rows = [];
   for (let page; !page || page.length === PAGE;) {
-    page = await call(`/rest/v1/records?select=id,kind,data&deleted=is.false&kind=in.(event,item)&order=id&limit=${PAGE}&offset=${rows.length}`, { token });
+    page = await call(`${records}?select=id,kind,data&deleted=is.false&kind=in.(event,item,plan,draw,mood)&order=id&limit=${PAGE}&offset=${rows.length}`, { token });
     rows.push(...page);
   }
+  const all = (kind) => rows.filter((r) => r.kind === kind).map((r) => ({ ...r.data, id: r.id }));
   const copy = {
     at: Date.now(),
-    events: rows.filter((r) => r.kind === 'event').map((r) => ({ ...r.data, id: r.id })),
-    toBuy: rows.filter((r) => r.kind === 'item' && !r.data.done).length,
+    me: member.person,
+    names: settings?.names ?? {},
+    events: all('event'),
+    toBuy: all('item').filter((i) => !i.done).length,
+    plans: all('plan'),
+    draws: all('draw'),
+    moods: all('mood'),
   };
+  await saveDraw(copy, token);
   files.writeString(copyPath, JSON.stringify(copy));
   return copy;
 }
 
-/** { events, toBuy, at }, or null when the person has to sign in. */
+const drawOf = (copy) => nextDraw({ plans: copy.plans, draws: copy.draws, to: copy.me, day: today() });
+
+/** The first device to draw fixes the card; if another one was faster, its card is the good one. */
+async function saveDraw(copy, token) {
+  const draw = drawOf(copy);
+  if (!draw) return;
+  const { id, ...data } = draw;
+  try {
+    const [saved] = await call('/rest/v1/records', { token, body: [{ id, kind: 'draw', data }], prefer: 'resolution=ignore-duplicates,return=representation' });
+    const [row] = saved ? [saved] : await call(`/rest/v1/records?select=id,data&id=eq.${id}&deleted=is.false`, { token });
+    if (row) copy.draws.push({ ...row.data, id });
+  } catch { /* Shown anyway, and saved the next time. */ }
+}
+
+/** What download() returns, or null when the person has to sign in. */
 async function load() {
   try { return await download(); } catch (error) {
     // Without a refused session this is only a lack of signal, or a locked keychain.
     const copy = readCopy();
-    if (copy) return copy;
+    if (copy?.me) return copy;
     if (error.status) return null;
     throw error;
   }
@@ -87,6 +114,21 @@ function agendaOf({ events }) {
   return upcoming(events, now, addDays(now, AHEAD_DAYS), undefined, `${pad(clock.getHours())}:${pad(clock.getMinutes())}`)
     .map((x) => ({ emoji: eventEmoji(x.event), title: x.event.title, when: dayAndTime(x, now), short: [x.day === now ? '' : dayLabel(x.day, now), x.event.time].filter(Boolean).join(' '), who: x.event.who }));
 }
+
+const SPAN = { week: 'Tu plan de la semana', month: 'Tu plan del mes' };
+
+/** The card on the table, or why there is none. */
+function planOf(copy) {
+  const draw = drawOf(copy);
+  const { span, card } = front(draw ? [...copy.draws, draw] : copy.draws, copy.me, today());
+  const from = other(copy.me);
+  if (card) return { label: SPAN[span], emoji: card.emoji, title: card.title, who: from };
+  if (span) return { label: SPAN[span], emoji: '🤫', title: `${copy.names[from] ?? 'Tu pareja'} aún prepara tus tarjetas`, who: 'both' };
+  return { label: 'Planes', emoji: '🎉', title: '¡Todo cumplido!', who: 'both' };
+}
+
+/** Yours last: what you open the phone for is to see how the other one is. */
+const moodsOf = (copy) => [other(copy.me), copy.me].map((who) => ({ who, name: who === copy.me ? 'Tú' : copy.names[who] ?? '', emoji: moodOf(copy.moods, who, today()) ?? (who === copy.me ? '➕' : '💭') }));
 
 // ---------- Drawing. Colours as in css/app.css: [light, dark]
 
@@ -111,20 +153,90 @@ function write(box, text, font, color, lines = 1) {
 }
 const toBuyText = (n) => (n === 0 ? 'Nada que comprar' : `${n} por comprar`);
 
-function drawSmall(w, list, data) {
-  const [next] = list;
-  const tint = tintOf(next?.who);
-  w.backgroundColor = tint.soft;
-  w.setPadding(14, 14, 14, 14);
-  write(w, next?.emoji ?? '🌿', Font.systemFont(26));
-  w.addSpacer(6);
-  write(w, next?.title ?? 'Nada a la vista', Font.boldSystemFont(16), tint.ink, 2);
-  if (next) write(w, next.when, Font.mediumSystemFont(13), tint.ink, 2);
-  w.addSpacer();
-  write(w, `🛒 ${toBuyText(data.toBuy)}`, Font.mediumSystemFont(12), tint.ink);
+function drawMood(box, { who, name, emoji }, size) {
+  const mood = box.addStack();
+  mood.layoutVertically();
+  mood.backgroundColor = tintOf(who).soft;
+  mood.cornerRadius = 12;
+  mood.setPadding(5, 0, 5, 0);
+  mood.size = new Size(size, 0);
+  const center = (text, font, color) => {
+    const line = mood.addStack();
+    line.addSpacer();
+    write(line, text, font, color);
+    line.addSpacer();
+  };
+  center(emoji, Font.systemFont(26));
+  center(name, Font.semiboldSystemFont(10), tintOf(who).ink);
 }
 
-function drawList(w, list, data, room) {
+function drawPlan(box, plan, titleSize) {
+  const tint = tintOf(plan.who);
+  write(box, plan.label, Font.semiboldSystemFont(11), tint.ink);
+  box.addSpacer(3);
+  const row = box.addStack();
+  row.centerAlignContent();
+  row.spacing = 8;
+  write(row, plan.emoji, Font.systemFont(titleSize * 1.7));
+  write(row, plan.title, Font.boldSystemFont(titleSize), tint.ink, 3);
+}
+
+function drawSmall(w, copy) {
+  const plan = planOf(copy);
+  const tint = tintOf(plan.who);
+  w.backgroundColor = tint.soft;
+  w.setPadding(12, 14, 12, 14);
+  const moods = w.addStack();
+  moods.centerAlignContent();
+  const [theirs, mine] = moodsOf(copy);
+  write(moods, theirs.emoji, Font.systemFont(24));
+  moods.addSpacer(6);
+  write(moods, mine.emoji, Font.systemFont(24));
+  moods.addSpacer();
+  write(moods, plan.emoji, Font.systemFont(30));
+  w.addSpacer();
+  write(w, plan.label, Font.semiboldSystemFont(11), tint.ink);
+  write(w, plan.title, Font.boldSystemFont(17), tint.ink, 3);
+}
+
+/** Moods on the left; the card on the right, and under it what comes next when the list of events is not there. */
+function drawMain(w, copy, withNext) {
+  w.backgroundColor = GROUND;
+  w.setPadding(12, 12, 12, 12);
+  const body = w.addStack();
+  body.spacing = 10;
+  const left = body.addStack();
+  left.layoutVertically();
+  left.size = new Size(62, 0);
+  const [theirs, mine] = moodsOf(copy);
+  drawMood(left, theirs, 62);
+  left.addSpacer(8);
+  drawMood(left, mine, 62);
+
+  const right = body.addStack();
+  right.layoutVertically();
+  const plan = planOf(copy);
+  const card = right.addStack();
+  card.layoutVertically();
+  card.backgroundColor = tintOf(plan.who).soft;
+  card.cornerRadius = 12;
+  card.setPadding(9, 11, 9, 11);
+  drawPlan(card, plan, 17);
+  const wide = card.addStack(); // Makes the card take the whole width.
+  wide.addSpacer();
+  if (!withNext) return;
+  right.addSpacer(8);
+  const foot = right.addStack();
+  const [next] = agendaOf(copy);
+  write(foot, next ? `${next.emoji} ${next.short} ${next.title}`.replace('  ', ' ') : 'Nada en el calendario', Font.mediumSystemFont(12), INK_2);
+  foot.addSpacer();
+  const cart = foot.addStack();
+  cart.url = `${APP}compra`;
+  write(cart, `🛒 ${copy.toBuy}`, Font.mediumSystemFont(12), INK_2);
+}
+
+function drawList(w, data, room) {
+  const list = agendaOf(data);
   w.backgroundColor = GROUND;
   w.setPadding(12, 12, 12, 12);
   const now = today();
@@ -155,8 +267,8 @@ function drawList(w, list, data, room) {
   w.addSpacer();
 }
 
-function drawLockScreen(w, list, data, family) {
-  const [next] = list;
+function drawLockScreen(w, data, family) {
+  const [next] = agendaOf(data);
   if (family === 'accessoryInline') { w.addText(next ? `${next.short} ${next.title}`.trim() : toBuyText(data.toBuy)); return; }
   if (family === 'accessoryCircular') {
     w.addAccessoryWidgetBackground = true;
@@ -164,9 +276,9 @@ function drawLockScreen(w, list, data, family) {
     write(w, 'compra', Font.systemFont(10)).centerAlignText();
     return;
   }
-  write(w, next ? `${next.emoji} ${next.title}` : 'Nada a la vista', Font.semiboldSystemFont(15));
-  if (next) write(w, next.when, Font.systemFont(13));
-  write(w, toBuyText(data.toBuy), Font.systemFont(13)).textOpacity = 0.75;
+  const plan = planOf(data);
+  write(w, `${plan.emoji} ${plan.title}`, Font.semiboldSystemFont(14), null, 2);
+  write(w, moodsOf(data).map((m) => `${m.emoji} ${m.name}`).join('  '), Font.systemFont(12));
 }
 
 function message(w, text) {
@@ -178,15 +290,18 @@ function message(w, text) {
 
 async function build(family) {
   const w = new ListWidget();
-  w.url = `${APP}calendario`;
+  w.url = `${APP}planes`;
   w.refreshAfterDate = new Date(Date.now() + REFRESH_MIN * 60000);
   try {
     const data = await load();
     if (!data) { message(w, 'Abre Scriptable y toca este widget para entrar.'); return w; }
-    const list = agendaOf(data);
-    if (family.startsWith('accessory')) drawLockScreen(w, list, data, family);
-    else if (family === 'small') drawSmall(w, list, data);
-    else drawList(w, list, data, family === 'medium' ? 3 : 8);
+    if (family.startsWith('accessory')) drawLockScreen(w, data, family);
+    else if (family === 'small') drawSmall(w, data);
+    else if (args.widgetParameter?.trim().toLowerCase() === 'calendario') drawList(w, data, family === 'medium' ? 3 : 8);
+    else {
+      drawMain(w, data, family === 'medium');
+      if (family !== 'medium') { w.addSpacer(12); drawList(w, data, 5); }
+    }
   } catch { message(w, 'Sin conexión. Se actualizará solo.'); }
   return w;
 }

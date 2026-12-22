@@ -3,12 +3,14 @@ import * as store from './store.js';
 import { isConfigured, start, useSession } from './sync.js';
 import { link, useRoute } from './router.js';
 import { Icon, notify, Overlays } from './ui.js';
+import { PlansView } from './views/plans.js';
 import { CalendarView } from './views/calendar.js';
 import { MoneyView } from './views/money.js';
 import { ShopView } from './views/shop.js';
 import { Login, SettingsView, Welcome } from './views/settings.js';
 
 const NAV = [
+  { id: 'planes', label: 'Planes', icon: 'heart', view: PlansView },
   { id: 'calendario', label: 'Calendario', icon: 'calendar', view: CalendarView },
   { id: 'finanzas', label: 'Finanzas', icon: 'money', view: MoneyView },
   { id: 'compra', label: 'Compra', icon: 'cart', view: ShopView },
