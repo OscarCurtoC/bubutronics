@@ -138,6 +138,10 @@ h1 small { display: block; margin-top: .1rem; color: var(--ink-2); font-size: .8
 .group-note { padding: .7rem 1rem; border-top: 1px solid var(--line); }
 .note { padding: .6rem .25rem 0; text-wrap: pretty; }
 .prose { padding: .25rem; text-wrap: pretty; }
+.steps { margin: 0; padding: 0 0 0 1.6rem; }
+.steps li { padding: .5rem 0 .5rem .35rem; text-wrap: pretty; }
+.steps li::marker { color: var(--ink-2); font-weight: 650; }
+.steps a { text-decoration: underline; text-underline-offset: .2em; }
 .row { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 3.1rem; padding: .55rem 1rem; position: relative; }
 .row + .row::before, .field + .field::before, .sum + .sum::before { content: ""; position: absolute; inset: 0 0 auto 1rem; border-top: 1px solid var(--line); }
 button.row, .row-open, label.row { transition: background-color .15s; cursor: pointer; }

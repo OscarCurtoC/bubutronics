@@ -1,8 +1,9 @@
 import { html, useMemo, useState } from '../../vendor/preact-htm.js';
 import * as store from '../store.js';
-import { addDays, capital, daysBetween, longDate, monthGrid, monthOf, monthName, monthStart, parts, shiftMonth, relativeDay, shortDate, today, weekdayShort } from '../dates.js';
+import { addDays, capital, longDate, monthGrid, monthOf, monthName, monthStart, parts, shiftMonth, today } from '../dates.js';
 import { agenda, upcoming } from '../finance.js';
 import { Check, closeSheet, cx, DangerButton, DateInput, Empty, Field, FieldGroup, Group, Header, Icon, money, nameOf, notify, openSheet, Row, Segmented, Select, Sheet, Who, WhoField } from '../ui.js';
+import { dayAndTime, dayLabel, whenOf } from '../event-text.js';
 import { billLook, EVENT_CHOICES, eventEmoji } from '../emoji.js';
 import { HOLIDAYS, nextHoliday } from '../holidays.js';
 import { session } from '../sync.js';
@@ -91,26 +92,6 @@ function Upcoming({ events, now, selected }) {
     ${(all ? list : list.slice(0, AHEAD_SHORT)).map((x) => html`<${Entry} key=${x.event.id} entry=${x} now=${now} />`)}
   <//>`}
   ${holiday && html`<p class="next-holiday"><span aria-hidden="true">${HOLIDAYS[holiday][0]} </span>Próximo festivo: <strong>${HOLIDAYS[holiday][1]}</strong>, ${dayLabel(holiday, now).toLowerCase()}</p>`}`;
-}
-
-const dayLabel = (day, now) => (daysBetween(now, day) < 2 ? relativeDay(day, now) : `${capital(weekdayShort(day))} ${shortDate(day)}`);
-
-/** "Mañana, 21:00" or "Vie 18 dic, 09:30 a 14:00", for cards seen away from their day. */
-function dayAndTime({ event, start, day }, now) {
-  const label = dayLabel(day, now);
-  const plain = event.type !== 'special' && !event.time && !(event.end > event.date);
-  const when = whenOf(event, start);
-  return plain ? label : `${label}, ${when.charAt(0).toLowerCase()}${when.slice(1)}`;
-}
-
-function whenOf(event, start) {
-  if (event.type === 'special') {
-    const years = parts(start)[0] - parts(event.date)[0];
-    return years > 0 ? (years === 1 ? '1 año' : `${years} años`) : 'Fecha especial';
-  }
-  if (event.time) return event.endTime ? `${event.time} a ${event.endTime}` : event.time;
-  if (event.end > event.date) return `Hasta el ${shortDate(addDays(start, daysBetween(event.date, event.end)))}`;
-  return event.type === 'reminder' ? 'Recordatorio' : 'Todo el día';
 }
 
 function Entry({ entry, now }) {

@@ -150,12 +150,19 @@ export function agenda({ events, bills, moves }, from, to) {
   return days;
 }
 
-/** What comes next, once per event: a weekly one shows only its next day. `skipDay` is the day already on screen. */
-export function upcoming(events, from, to, skipDay) {
+/** Without an end time, an event counts as one hour long. One of several days is never over by the clock. */
+function isOver({ date, end, time, endTime }, clock) {
+  if (!time || end > date) return false;
+  const [h, m] = time.split(':');
+  return clock >= (endTime || `${String(Number(h) + 1).padStart(2, '0')}:${m}`);
+}
+
+/** What comes next, once per event: a weekly one shows only its next day. `skipDay` is the day already on screen; `clock` ('HH:MM') leaves out what is already over today. */
+export function upcoming(events, from, to, skipDay, clock) {
   const days = agenda({ events, bills: [], moves: [] }, from, to);
   const shown = new Set((days.get(skipDay) ?? []).map((x) => x.event.id + x.start));
   const seen = new Set();
   return [...days.keys()].sort().flatMap((day) => days.get(day)
-    .filter((x) => !x.done && !shown.has(x.event.id + x.start) && !seen.has(x.event.id) && seen.add(x.event.id))
+    .filter((x) => !x.done && !(clock && day === from && isOver(x.event, clock)) && !shown.has(x.event.id + x.start) && !seen.has(x.event.id) && seen.add(x.event.id))
     .map((x) => ({ ...x, day })));
 }

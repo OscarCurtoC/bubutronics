@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
+    "widget": "node widget/build.mjs",
     "dev": "node tests/serve.mjs"
   }
 }

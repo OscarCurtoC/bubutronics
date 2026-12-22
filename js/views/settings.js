@@ -1,4 +1,4 @@
-import { html, useState } from '../../vendor/preact-htm.js';
+import { html, useEffect, useState } from '../../vendor/preact-htm.js';
 import * as store from '../store.js';
 import { VAPID_PUBLIC_KEY } from '../../config.js';
 import { today } from '../dates.js';
@@ -29,6 +29,7 @@ export function SettingsView() {
         <${Row} title="Gastos pendientes" opens onClick=${() => openSheet(BillsSheet)} />
       <//>
       ${isConfigured && VAPID_PUBLIC_KEY && html`<${Notifications} />`}
+      ${isConfigured && html`<${Group} title="iPhone"><${Row} title="Poner el widget" sub="Lo próximo del calendario y la compra, sin abrir la app." opens onClick=${() => openSheet(WidgetSheet)} /><//>`}
       <${Group} title="Vuestros datos">
         ${isConfigured ? html`<${Row} title=${state[0]} sub=${state[1]} onClick=${sync} />` : html`<${Row} title="Solo en este dispositivo" sub="Todavía no hay una cuenta conectada." />`}
         <${Row} title="Exportar una copia" sub="Se guarda sin cifrar. Déjala en un sitio seguro." onClick=${exportFile} />
@@ -115,6 +116,33 @@ function Notifications() {
     ${pushReady
       ? html`<label class="field switch"><span><span class="field-label">Resumen cada mañana</span><span class="field-hint">Eventos y pagos de hoy y de mañana.</span></span><input type="checkbox" role="switch" checked=${on} disabled=${busy} onChange=${toggle} /></label>`
       : html`<${Row} title="Avisos no disponibles aquí" sub=${installed ? 'Este dispositivo no los admite.' : 'En el iPhone, añade primero Bubutronics a la pantalla de inicio y ábrela desde allí.'} />`}
+  <//>`;
+}
+
+// ---------- iPhone widget
+
+const SCRIPTABLE = 'https://apps.apple.com/es/app/scriptable/id1405459188';
+
+function WidgetSheet() {
+  // Loaded beforehand: Safari only lets a page copy in the same instant as the tap.
+  const [code, setCode] = useState('');
+  const [state, setState] = useState('');
+  useEffect(() => {
+    fetch('widget/bubutronics.js').then((r) => (r.ok ? r.text() : Promise.reject())).then(setCode).catch(() => setState('No se ha podido cargar el widget. Revisa la conexión y vuelve a abrir esta pantalla.'));
+  }, []);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(code); setState('Copiado. Ahora pégalo en Scriptable.'); } catch { setState('No se ha podido copiar. Prueba otra vez.'); }
+  };
+  return html`<${Sheet} title="Widget" cancel="Cerrar">
+    <ol class="steps">
+      <li>Instala <a href=${SCRIPTABLE} target="_blank" rel="noopener">Scriptable</a>, una app gratuita del App Store.</li>
+      <li>Copia el código.<button type="button" class="button wide" disabled=${!code} onClick=${copy}>Copiar el código</button><p class="note" role="status">${state}</p></li>
+      <li>En Scriptable, toca + arriba a la derecha y pégalo.</li>
+      <li>Toca el botón ▶ y entra con tu correo y contraseña de siempre.</li>
+      <li>En la pantalla de inicio, mantén pulsado un hueco, añade un widget de Scriptable y elige el tamaño.</li>
+      <li>Mantén pulsado el widget, toca «Editar widget» y en «Script» elige el tuyo.</li>
+    </ol>
+    <p class="note">La sesión queda guardada en Scriptable. No instales allí scripts de desconocidos.</p>
   <//>`;
 }
 
