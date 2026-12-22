@@ -458,7 +458,7 @@ const { addDays, monthOf, monthStart, weekday } = $dates;
 const { other } = $finance;
 
 /** With fewer cards it would be easy to guess which one came out. */
-const MIN_CARDS = 10;
+const MIN_CARDS = 5;
 
 /** [key, emoji, title]. The key is part of the saved id: titles can change, keys cannot. */
 const SUGGESTIONS = {

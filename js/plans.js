@@ -4,7 +4,7 @@ import { addDays, monthOf, monthStart, weekday } from './dates.js';
 import { other } from './finance.js';
 
 /** With fewer cards it would be easy to guess which one came out. */
-export const MIN_CARDS = 10;
+export const MIN_CARDS = 5;
 
 /** [key, emoji, title]. The key is part of the saved id: titles can change, keys cannot. */
 export const SUGGESTIONS = {
