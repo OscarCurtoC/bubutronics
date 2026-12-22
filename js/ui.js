@@ -44,10 +44,10 @@ export const Group = ({ title, action, children, class: name }) => html`
   </section>`;
 export const Empty = ({ title, children }) => html`<div class="empty"><p class="empty-title">${title}</p>${children}</div>`;
 
-/** A line of a list. With onClick the whole line is one button. */
-export function Row({ lead, title, sub, value, valueSub, onClick, tone, strong }) {
+/** A line of a list. With onClick the whole line is one button; `opens` adds the arrow of a line that leads to another screen. */
+export function Row({ lead, title, sub, value, valueSub, onClick, tone, strong, opens }) {
   const inner = html`${lead}<span class="row-main"><span class="row-title">${title}</span>${sub && html`<span class=${cx('row-sub', tone && `tone-${tone}`)}>${sub}</span>`}</span>
-    ${value != null && html`<span class="row-value"><span class="num">${value}</span>${valueSub && html`<span class="row-sub">${valueSub}</span>`}</span>`}`;
+    ${value != null && html`<span class="row-value"><span class="num">${value}</span>${valueSub && html`<span class="row-sub">${valueSub}</span>`}</span>`}${opens && html`<span class="chevron"><${Icon} name="right" size=${18} /></span>`}`;
   const name = cx('row', strong && 'strong');
   return onClick ? html`<button type="button" class=${name} onClick=${onClick}>${inner}</button>` : html`<div class=${name}>${inner}</div>`;
 }

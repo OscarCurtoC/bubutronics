@@ -33,13 +33,17 @@ export function ShopView({ route }) {
     </nav>
     <div class="shop">
       <${AddItem} key=${current.id} list=${current} shown=${shown} />
+      <div class="shop-main">
       ${open.length === 0 && done.length === 0 && html`<${Empty} title="Nada que comprar"><p>Escribe arriba lo que haga falta. Puedes poner la cantidad delante: «2 leche».</p><//>`}
       ${open.length === 0 && done.length > 0 && html`<p class="all-done"><span aria-hidden="true">🎉 </span>Todo en el carro</p>`}
       <${Sections} items=${own} />
+      </div>
+      ${(shared.length > 0 || done.length > 0) && html`<div class="shop-side">
       ${shared.length > 0 && html`<${Group} title=${`📍 ${any.name}`}>${shared.map((i) => html`<${Item} key=${i.id} item=${i} />`)}<//>`}
       ${done.length > 0 && html`
         <${Group} title="Comprado" class="done-group">${done.map((i) => html`<${Item} key=${i.id} item=${i} />`)}<//>
         <button class="button wide" onClick=${() => openSheet(FinishSheet, { list: current, done })}>Terminar compra</button>`}
+      </div>`}
     </div>`;
 }
 

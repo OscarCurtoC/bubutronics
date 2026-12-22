@@ -1,6 +1,6 @@
 import { html, useMemo, useState } from '../../vendor/preact-htm.js';
 import * as store from '../store.js';
-import { addDays, capital, daysBetween, longDate, monthGrid, monthOf, monthShort, monthStart, parts, shiftMonth, relativeDay, shortDate, today, weekdayShort } from '../dates.js';
+import { addDays, capital, daysBetween, longDate, monthGrid, monthOf, monthName, monthStart, parts, shiftMonth, relativeDay, shortDate, today, weekdayShort } from '../dates.js';
 import { agenda, upcoming } from '../finance.js';
 import { Check, closeSheet, cx, DangerButton, DateInput, Empty, Field, FieldGroup, Group, Header, Icon, money, nameOf, notify, openSheet, Row, Segmented, Select, Sheet, Who, WhoField } from '../ui.js';
 import { billLook, EVENT_CHOICES, eventEmoji } from '../emoji.js';
@@ -40,7 +40,7 @@ export function CalendarView({ route }) {
   };
 
   return html`
-    <${Header} title=${monthShort(month)}>
+    <${Header} title=${month.slice(0, 4) === now.slice(0, 4) ? capital(monthName(month)) : html`${capital(monthName(month))} <small class="num">${month.slice(0, 4)}</small>`}>
       <button class="icon-button" aria-label="Mes anterior" onClick=${() => jump(-1)}><${Icon} name="left" /></button>
       <button class="text-button" onClick=${() => show(now)}>Hoy</button>
       <button class="icon-button" aria-label="Mes siguiente" onClick=${() => jump(1)}><${Icon} name="right" /></button>
@@ -62,7 +62,7 @@ export function CalendarView({ route }) {
               <span class="dots">${whos.map((w) => html`<i key=${w} class=${`dot dot-${w}`} />`)}</span>
               <span class="chips">
                 ${holiday && html`<span class="chip chip-holiday"><span aria-hidden="true">${holiday[0]} </span>${holiday[1]}</span>`}
-                ${visible.map((x) => html`<span class=${cx(`chip chip-${whoOf(x)}`, x.done && 'is-done')}><span aria-hidden="true">${emojiOf(x)} </span>${x.kind === 'event' && x.event.time && html`<span class="num">${x.event.time}</span> `}${titleOf(x)}</span>`)}
+                ${visible.map((x) => html`<span class=${cx(`chip chip-${whoOf(x)}`, x.done && 'is-done')}><span aria-hidden="true">${emojiOf(x)} </span>${titleOf(x)}${x.kind === 'event' && x.event.time && html` <span class="num">${x.event.time}</span>`}</span>`)}
                 ${list.length > visible.length && html`<span class="chip-more">${list.length - visible.length} más</span>`}
               </span>
             </button>`;
@@ -87,10 +87,9 @@ function Upcoming({ events, now, selected }) {
   const list = useMemo(() => upcoming(events, now, addDays(now, AHEAD_DAYS), selected), [events, now, selected]);
   const more = list.length > AHEAD_SHORT;
   const holiday = nextHoliday(now);
-  return html`<${Group} class=${cx('upcoming', list.length && 'cards')} title="Próximos eventos" action=${more && html`<button class="text-button" aria-expanded=${all ? 'true' : 'false'} onClick=${() => setAll(!all)}>${all ? 'Ver menos' : `Ver los ${list.length}`}</button>`}>
+  return html`${list.length > 0 && html`<${Group} class="upcoming cards" title="Próximos eventos" action=${more && html`<button class="text-button" aria-expanded=${all ? 'true' : 'false'} onClick=${() => setAll(!all)}>${all ? 'Ver menos' : `Ver los ${list.length}`}</button>`}>
     ${(all ? list : list.slice(0, AHEAD_SHORT)).map((x) => html`<${Entry} key=${x.event.id} entry=${x} now=${now} />`)}
-    ${!list.length && html`<p class="nothing-ahead">Nada más en los próximos ${AHEAD_DAYS} días.</p>`}
-  <//>
+  <//>`}
   ${holiday && html`<p class="next-holiday"><span aria-hidden="true">${HOLIDAYS[holiday][0]} </span>Próximo festivo: <strong>${HOLIDAYS[holiday][1]}</strong>, ${dayLabel(holiday, now).toLowerCase()}</p>`}`;
 }
 

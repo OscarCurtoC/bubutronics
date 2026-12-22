@@ -17,16 +17,16 @@ export function SettingsView() {
     if (waiting && !confirm(`Hay ${waiting} cambios sin enviar y se perderán. ¿Salir igualmente?`)) return;
     signOut();
   };
-  const state = !session.online ? ['Sin conexión', 'Lo que cambies se enviará al volver la conexión.'] : session.error ? ['Sin sincronizar', session.error] : [waiting ? 'Sincronizando…' : 'Todo sincronizado'];
+  const state = !session.online ? ['Sin conexión', 'Lo que cambies se enviará al volver la conexión.'] : session.error ? ['Sin sincronizar', session.error] : [waiting ? 'Sincronizando…' : 'Todo sincronizado', `${nameOf('a')} y ${nameOf('b')} veis lo mismo.`];
   return html`<${Header} title="Ajustes" />
     <div class="settings">
       <${Group} title="Vosotros">
-        ${['a', 'b'].map((p) => html`<${Row} key=${p} lead=${html`<${Who} who=${p} label=${false} />`} title=${nameOf(p)} sub=${[session.person === p && 'Este dispositivo', config.freelancer === p && 'Trabaja por cuenta propia'].filter(Boolean).join(', ')} onClick=${() => openSheet(PeopleSheet)} />`)}
+        ${['a', 'b'].map((p) => html`<${Row} key=${p} lead=${html`<${Who} who=${p} label=${false} />`} title=${nameOf(p)} sub=${[session.person === p && 'Este dispositivo', config.freelancer === p && 'Trabaja por cuenta propia'].filter(Boolean).join(', ')} opens onClick=${() => openSheet(PeopleSheet)} />`)}
         ${!isConfigured && html`<div class="field stacked"><span class="field-label">Quién usa este dispositivo</span><${Segmented} label="Quién usa este dispositivo" value=${session.person} onChange=${setLocalPerson} options=${['a', 'b'].map((p) => ({ value: p, label: nameOf(p), who: p }))} /></div>`}
       <//>
       <${Group} title="Dinero">
-        <${Row} title="Reparto y aportaciones" onClick=${() => openSheet(PlanSheet)} />
-        <${Row} title="Gastos pendientes" onClick=${() => openSheet(BillsSheet)} />
+        <${Row} title="Reparto y aportaciones" opens onClick=${() => openSheet(PlanSheet)} />
+        <${Row} title="Gastos pendientes" opens onClick=${() => openSheet(BillsSheet)} />
       <//>
       ${isConfigured && VAPID_PUBLIC_KEY && html`<${Notifications} />`}
       <${Group} title="Vuestros datos">
